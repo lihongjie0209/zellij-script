@@ -26,16 +26,46 @@ zellij_tab_name_update() {
   # Do not allow unusual refs or directory names to inject line breaks.
   tab_name=${tab_name//$'\n'/ }
   tab_name=${tab_name//$'\r'/ }
-  command zellij action rename-tab "$tab_name" >/dev/null 2>&1
+
+  # Resolve this shell's pane to a stable tab ID. `current-tab-info` describes
+  # the client's focused tab, which can differ when this hook runs in a
+  # background pane.
+  [[ -n ${ZELLIJ_PANE_ID:-} ]] || return 0
+  local pane_key="terminal_${ZELLIJ_PANE_ID}"
+  local panes tabs tab_id='' current_name=''
+  panes=$(command zellij action list-panes --tab 2>/dev/null) || return 0
+
+  local line
+  while IFS= read -r line; do
+    if [[ $line == *"  $pane_key  terminal  "* ]]; then
+      tab_id=${line%%  *}
+      break
+    fi
+  done <<< "$panes"
+
+  [[ -n $tab_id ]] || return 0
+
+  tabs=$(command zellij action list-tabs 2>/dev/null) || return 0
+  while IFS= read -r line; do
+    if [[ $line == "$tab_id  "* ]]; then
+      current_name=${line#"$tab_id  "}
+      current_name=${current_name#*  }
+      break
+    fi
+  done <<< "$tabs"
+
+  [[ $current_name == $tab_name ]] && return 0
+  # Unlike the interactive rename action, this operation directly replaces
+  # the name and remains safe when prompt hooks run concurrently.
+  command zellij action rename-tab-by-id "$tab_id" "$tab_name" >/dev/null 2>&1
 }
 
 if [[ ${ZSH_EVAL_CONTEXT:-} == *:file ]]; then
-  # Sourced from .zshrc: refresh after cd and before every prompt. The precmd
-  # hook also notices branch changes that happen without changing directory.
+  # Sourced from .zshrc: refresh before every prompt. This covers directory and
+  # branch changes without firing twice for a single `cd` command.
   autoload -Uz add-zsh-hook
   add-zsh-hook -d chpwd zellij_tab_name_update 2>/dev/null
   add-zsh-hook -d precmd zellij_tab_name_update 2>/dev/null
-  add-zsh-hook chpwd zellij_tab_name_update
   add-zsh-hook precmd zellij_tab_name_update
   zellij_tab_name_update
 else

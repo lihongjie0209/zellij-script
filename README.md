@@ -28,7 +28,7 @@ chmod +x /path/to/zellij-script/zellij-tab-name.zsh
 source /path/to/zellij-script/zellij-tab-name.zsh
 ```
 
-重新打开 shell，或执行 `source ~/.zshrc`。此后进入目录以及每次显示提示符前都会更新 Tab 名，因此 `git switch`、`git checkout` 后也会自动反映新分支。
+重新打开 shell，或执行 `source ~/.zshrc`。此后每次显示提示符前都会更新 Tab 名，因此进入目录以及执行 `git switch`、`git checkout` 后都会自动反映最新状态。
 
 也可以只运行一次，不安装 shell 钩子：
 
