@@ -37,3 +37,16 @@ source /path/to/zellij-script/zellij-tab-name.zsh
 ```
 
 脚本在 Zellij 之外运行时会安静退出，不影响普通终端。
+
+## 调试日志
+
+如需排查偶发问题，可在 `~/.zshrc` 中、source 本脚本之前开启日志：
+
+```zsh
+export ZELLIJ_TAB_NAME_DEBUG=1
+source /path/to/zellij-script/zellij-tab-name.zsh
+```
+
+默认日志路径为 `~/.local/state/zellij-tab-name/debug.log`。也可以通过
+`ZELLIJ_TAB_NAME_LOG_FILE` 指定其他位置。日志包含更新时间、session、pane、
+Tab 定位和重命名结果，不记录键盘输入或执行的命令。
